@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# База данных и локальные артефакты
+backend/*.db
+backend/*.sqlite3
+*.log
+
+# Окружение и секреты
+.env
+.env.*
+
+# Редакторы и система
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AegisAuth &amp; LogShield</title>
+  <style>
+    :root {
+      --bg: #111317;
+      --panel: #171a20;
+      --panel-2: #1d2129;
+      --border: #2a303c;
+      --text: #e4e7ec;
+      --muted: #98a2b3;
+      --accent: #4c8bf5;
+      --accent-soft: rgba(76, 139, 245, 0.14);
+      --warn: #d99b26;
+      --danger: #d65a5a;
+      --ok: #3ea378;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .topbar {
+      height: 54px;
+      padding: 0 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .session-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .badge {
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 12px;
+    }
+
+    .badge.warn { border-color: rgba(217, 155, 38, 0.45); color: #f0be59; }
+    .badge.danger { border-color: rgba(214, 90, 90, 0.45); color: #f08a8a; }
+    .badge.ok { border-color: rgba(62, 163, 120, 0.45); color: #79d1ab; }
+
+    .container {
+      max-width: 1180px;
+      margin: 20px auto;
+      padding: 0 20px 36px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 880px) {
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+    }
+
+    .card-title {
+      margin: 0 0 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .metric-val {
+      font-size: 26px;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    input, select, button {
+      height: 36px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 0 10px;
+      font-size: 13px;
+    }
+
+    input { flex: 1; min-width: 140px; }
+
+    button {
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    button.primary {
+      background: var(--accent-soft);
+      border-color: rgba(76, 139, 245, 0.55);
+      color: #b7d2ff;
+    }
+
+    button:hover { border-color: #465064; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 12px;
+    }
+
+    .table-wrap { overflow-x: auto; }
+
+    .status-msg {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      white-space: pre-wrap;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .tabs button.active {
+      background: var(--accent-soft);
+      border-color: rgba(76, 139, 245, 0.55);
+      color: #b7d2ff;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>AegisAuth &amp; LogShield</span>
+    </div>
+    <div class="session-box">
+      <span id="sessionUser">Не выполнен вход</span>
+      <span id="sessionRole" class="badge">guest</span>
+      <button id="logoutBtn" type="button">Выйти</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="grid-3">
+      <div class="card">
+        <div class="card-title">Всего событий</div>
+        <div id="statTotal" class="metric-val">—</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Подозрительных</div>
+        <div id="statSuspicious" class="metric-val">—</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Средний риск</div>
+        <div id="statAvgRisk" class="metric-val">—</div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="tabs">
+          <button id="tabLogin" class="active" type="button">Вход</button>
+          <button id="tabRegister" type="button">Регистрация</button>
+        </div>
+
+        <form id="authForm" class="row">
+          <input id="usernameInput" placeholder="username" required />
+          <input id="passwordInput" type="password" placeholder="password" required />
+          <input id="deviceInput" placeholder="device (например, laptop-win)" value="laptop-win" />
+          <select id="roleSelect" style="display:none;">
+            <option value="user">user</option>
+            <option value="analyst">analyst</option>
+            <option value="admin">admin</option>
+          </select>
+          <button id="authSubmit" class="primary" type="submit">Войти</button>
+        </form>
+        <div id="authStatus" class="status-msg">API: http://127.0.0.1:8000</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Проверка пароля и конфигурации</div>
+        <div class="row">
+          <input id="pwdCheckInput" placeholder="Введите пароль для проверки" />
+          <button id="pwdCheckBtn" type="button">Проверить</button>
+          <button id="cfgAuditBtn" type="button">Аудит конфига</button>
+        </div>
+        <div id="securityStatus" class="status-msg">Ожидает проверки.</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row" style="justify-content: space-between; margin-bottom: 12px;">
+        <div class="card-title" style="margin: 0;">Журнал событий</div>
+        <div class="row">
+          <input id="searchInput" placeholder="Поиск по логину, IP, причине..." style="width: 220px;" />
+          <label class="row" style="gap: 5px; color: var(--muted); font-size: 13px;">
+            <input id="suspiciousOnly" type="checkbox" style="width:auto; height:auto; min-width:0;" />
+            Только подозрительные
+          </label>
+          <button id="refreshBtn" type="button">Обновить</button>
+          <button id="exportJsonBtn" type="button">JSON</button>
+          <button id="exportCsvBtn" type="button">CSV</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Время</th>
+              <th>Пользователь</th>
+              <th>Событие</th>
+              <th>IP / Устройство</th>
+              <th>Риск</th>
+              <th>Причина</th>
+            </tr>
+          </thead>
+          <tbody id="logsBody">
+            <tr><td colspan="7" style="color: var(--muted);">Войдите под ролью analyst или admin, чтобы просмотреть логи.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const API = "http://127.0.0.1:8000";
+    let mode = "login";
+    let token = localStorage.getItem("aegis_token") || "";
+
+    const el = (id) => document.getElementById(id);
+
+    function setSession(username, role, newToken = null) {
+      if (newToken !== null) {
+        token = newToken;
+        if (token) localStorage.setItem("aegis_token", token);
+        else localStorage.removeItem("aegis_token");
+      }
+      el("sessionUser").textContent = username || "Не выполнен вход";
+      const badge = el("sessionRole");
+      badge.textContent = role || "guest";
+      badge.className = "badge " + (role === "admin" ? "ok" : role === "analyst" ? "warn" : "");
+    }
+
+    async function apiFetch(path, options = {}) {
+      const headers = { ...(options.headers || {}) };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const res = await fetch(`${API}${path}`, { ...options, headers });
+      const text = await res.text();
+      let data = null;
+      try { data = JSON.parse(text); } catch { data = text; }
+      if (!res.ok) throw { status: res.status, data };
+      return data;
+    }
+
+    async function loadDashboard() {
+      if (!token) return;
+      try {
+        const me = await apiFetch("/auth/me");
+        setSession(me.username, me.role);
+
+        if (me.role === "admin" || me.role === "analyst") {
+          const summary = await apiFetch("/logs/summary");
+          el("statTotal").textContent = summary.total_events;
+          el("statSuspicious").textContent = summary.suspicious_events;
+          el("statAvgRisk").textContent = summary.average_risk_score;
+
+          const params = new URLSearchParams({
+            suspicious_only: el("suspiciousOnly").checked,
+            search: el("searchInput").value.trim(),
+          });
+          const logs = await apiFetch(`/logs?${params.toString()}`);
+          renderLogs(logs);
+        } else {
+          el("logsBody").innerHTML = `<tr><td colspan="7" style="color: var(--muted);">Роль user не имеет доступа к логам (это фиксируется как forbidden_access).</td></tr>`;
+        }
+      } catch {
+        setSession(null, "guest", "");
+      }
+    }
+
+    function renderLogs(logs) {
+      const tbody = el("logsBody");
+      if (!logs.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="color: var(--muted);">Записей не найдено.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = logs.map((row) => {
+        const cls = row.risk_score >= 70 ? "danger" : row.is_suspicious ? "warn" : "ok";
+        const time = row.created_at ? new Date(row.created_at).toLocaleString() : "—";
+        return `
+          <tr>
+            <td>${row.id}</td>
+            <td>${time}</td>
+            <td>${row.username}</td>
+            <td>${row.event_type}</td>
+            <td>${row.ip_address}<br><span style="color:var(--muted);font-size:12px;">${row.device}</span></td>
+            <td><span class="badge ${cls}">${row.risk_score}</span></td>
+            <td>${row.reason}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function downloadReport(fmt) {
+      if (!token) return alert("Сначала войдите под analyst или admin.");
+      const res = await fetch(`${API}/logs/export?fmt=${fmt}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return alert("Нет прав для выгрузки отчёта.");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `security_logs.${fmt}`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    el("tabLogin").onclick = () => {
+      mode = "login";
+      el("tabLogin").classList.add("active");
+      el("tabRegister").classList.remove("active");
+      el("roleSelect").style.display = "none";
+      el("authSubmit").textContent = "Войти";
+    };
+
+    el("tabRegister").onclick = () => {
+      mode = "register";
+      el("tabRegister").classList.add("active");
+      el("tabLogin").classList.remove("active");
+      el("roleSelect").style.display = "inline-block";
+      el("authSubmit").textContent = "Создать";
+    };
+
+    el("authForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const username = el("usernameInput").value.trim();
+      const password = el("passwordInput").value;
+      const device = el("deviceInput").value.trim() || "web-ui";
+      const role = el("roleSelect").value;
+
+      try {
+        if (mode === "register") {
+          const created = await apiFetch("/auth/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, password, role }),
+          });
+          el("authStatus").textContent = `Создан пользователь ${created.username} (${created.role}). Теперь войдите.`;
+        } else {
+          const data = await apiFetch("/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, password, device }),
+          });
+          setSession(data.username, data.role, data.access_token);
+          el("authStatus").textContent = `Вход выполнен. Риск сессии: ${data.login_risk_score}`;
+          await loadDashboard();
+        }
+      } catch (err) {
+        el("authStatus").textContent = `Ошибка (${err.status}): ${JSON.stringify(err.data)}`;
+      }
+    };
+
+    el("logoutBtn").onclick = () => {
+      setSession(null, "guest", "");
+      el("statTotal").textContent = "—";
+      el("statSuspicious").textContent = "—";
+      el("statAvgRisk").textContent = "—";
+      el("logsBody").innerHTML = `<tr><td colspan="7" style="color: var(--muted);">Вы вышли из системы.</td></tr>`;
+    };
+
+    el("pwdCheckBtn").onclick = async () => {
+      const password = el("pwdCheckInput").value;
+      if (!password) return;
+      try {
+        const res = await apiFetch("/security/check-password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password }),
+        });
+        el("securityStatus").textContent = `Оценка: ${res.score}/100 (${res.verdict}) — ${JSON.stringify(res.checks)}`;
+      } catch (err) {
+        el("securityStatus").textContent = `Ошибка: ${JSON.stringify(err.data)}`;
+      }
+    };
+
+    el("cfgAuditBtn").onclick = async () => {
+      try {
+        const res = await apiFetch("/security/config-audit");
+        el("securityStatus").textContent = `Статус: ${res.status}. Замечаний: ${res.findings_count}. ${res.findings.join(" ")}`;
+      } catch (err) {
+        el("securityStatus").textContent = `Ошибка (${err.status}): нужен вход под analyst/admin.`;
+      }
+    };
+
+    el("refreshBtn").onclick = loadDashboard;
+    el("suspiciousOnly").onchange = loadDashboard;
+    el("searchInput").onkeydown = (e) => { if (e.key === "Enter") loadDashboard(); };
+    el("exportJsonBtn").onclick = () => downloadReport("json");
+    el("exportCsvBtn").onclick = () => downloadReport("csv");
+
+    loadDashboard();
+  </script>
+</body>
+</html>
